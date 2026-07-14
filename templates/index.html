@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#091a36">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="zelite — Enterprise Document Intelligence Dashboard. AI-powered PDF classification, OCR extraction, and document workflow automation.">
+    <title>zelite | Enterprise Document Intelligence Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- ============================================================
+     TOP HEADER: Blue gradient hero section with nav + metric cards
+     ============================================================ -->
+<div class="dashboard-header-bg">
+    <div class="particles-overlay"></div>
+    <div class="header-container">
+
+        <!-- Top Navigation Bar -->
+        <header class="top-nav">
+            <div class="nav-left">
+                <div class="brand">zelite</div>
+                <!-- Desktop nav links -->
+                <nav class="nav-links" id="desktopNav">
+                    <a href="#" class="active" title="Main dashboard overview">Dashboard</a>
+                    <a href="#" title="Team and org structure">Organization</a>
+                    <a href="#" title="System and user settings">Administration</a>
+                    <a href="#" title="Active projects and timelines">Projects</a>
+                </nav>
+            </div>
+            <div class="nav-right">
+                <!-- Search trigger -->
+                <div class="search-box" title="Search documents">
+                    <span class="nav-icon">🔍</span>
+                </div>
+                <span class="nav-icon" title="Analytics overview">📊</span>
+                <span class="nav-icon" title="Notifications (3 unread)" id="notifBell">🔔</span>
+                <span class="nav-icon" title="Document archive">📂</span>
+                <!-- Mobile hamburger menu -->
+                <button class="hamburger-btn" id="hamburgerBtn" title="Menu" aria-label="Toggle menu">
+                    <span></span><span></span><span></span>
+                </button>
+                <div class="user-profile" title="My Account">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=100&h=100" alt="Profile" class="profile-img">
+                </div>
+            </div>
+        </header>
+
+        <!-- Mobile Slide-down Nav -->
+        <nav class="mobile-nav" id="mobileNav" style="display:none;">
+            <a href="#" class="active">Dashboard</a>
+            <a href="#">Organization</a>
+            <a href="#">Administration</a>
+            <a href="#">Projects</a>
+        </nav>
+
+        <!-- Page Title Row with action buttons -->
+        <div class="title-action-row">
+            <div>
+                <h1 class="page-title">Dashboard</h1>
+                <p class="page-subtitle">Real-time document pipeline overview</p>
+            </div>
+            <div class="action-buttons">
+                <button class="btn-filter" id="filterBtn" title="Filter documents by date or type">▼ Filter</button>
+                <button class="btn-create" id="openUploadBtn" title="Upload a new document to classify">+ Upload &amp; Classify</button>
+            </div>
+        </div>
+
+        <!-- ====================================================
+             METRIC CARDS — each card has a clear purpose:
+             · My Task      → documents pending your action (needs review)
+             · Contributed  → total documents you've submitted to the system
+             · For Approving → documents awaiting your sign-off
+             · For Reading  → documents auto-approved, ready to view
+             ==================================================== -->
+        <div class="metrics-row">
+
+            <!-- Card 1: My Task — pending HitL review documents -->
+            <div class="metric-card card-green" id="cardMyTask" title="Click to filter documents needing your review">
+                <div class="card-top-row">
+                    <div class="card-icon-wrap">🛠️</div>
+                    <div class="card-trend trend-up">▲ Active</div>
+                </div>
+                <div class="card-value" id="statMyTask">1</div>
+                <div class="card-label">My Tasks</div>
+                <div class="card-desc">Pending your manual review or HitL verification</div>
+            </div>
+
+            <!-- Card 2: Contributed Document — total processed docs -->
+            <div class="metric-card card-pink" id="cardContributed" title="Click to view all contributed documents">
+                <div class="card-top-row">
+                    <div class="card-icon-wrap">📂</div>
+                    <div class="card-trend trend-up">▲ +3 today</div>
+                </div>
+                <div class="card-value" id="statContributed">41</div>
+                <div class="card-label">Contributed Documents</div>
+                <div class="card-desc">Total documents you have submitted for classification</div>
+            </div>
+
+            <!-- Card 3: Document For Approving — low confidence docs -->
+            <div class="metric-card card-yellow" id="cardApproving" title="Click to see documents awaiting approval">
+                <div class="card-top-row">
+                    <div class="card-icon-wrap">✅</div>
+                    <div class="card-trend trend-neutral">● Pending</div>
+                </div>
+                <div class="card-value" id="statApproving">0</div>
+                <div class="card-label">For Approving</div>
+                <div class="card-desc">Documents in queue awaiting your sign-off or escalation</div>
+            </div>
+
+            <!-- Card 4: Document For Reading — high-confidence auto-approved -->
+            <div class="metric-card card-purple" id="cardReading" title="Click to filter auto-approved documents">
+                <div class="card-top-row">
+                    <div class="card-icon-wrap">📖</div>
+                    <div class="card-trend trend-up">▲ Auto-OK</div>
+                </div>
+                <div class="card-value" id="statReading">33</div>
+                <div class="card-label">Ready for Reading</div>
+                <div class="card-desc">High-confidence predictions auto-approved for downstream use</div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     MAIN DASHBOARD GRID: 3 columns
+     · Left   → Transmittal Log (recently processed docs)
+     · Middle → Activity Feed (pipeline events & deadlines)
+     · Right  → Analytics Charts (trends, approvals, class distribution)
+     ============================================================ -->
+<main class="dashboard-grid">
+
+    <!-- LEFT COLUMN: Transmittal Log — clickable list of recent docs -->
+    <section class="grid-card transmittal-col">
+        <div class="card-header">
+            <div>
+                <h2>Transmittal Log</h2>
+                <p class="card-header-sub">Recently classified documents</p>
+            </div>
+            <span class="header-dots" title="More options">•••</span>
+        </div>
+        <div class="transmittal-list" id="transmittalList">
+            <!-- Loaded dynamically via JS; defaults shown until API responds -->
+            <div class="transmittal-item border-green">
+                <div class="item-checkbox"></div>
+                <div class="item-details">
+                    <div class="item-title">TRN-123-PO2-PEG-0005</div>
+                    <div class="item-subtitle">Invoice &bull; MOP5 &bull; HIGH</div>
+                </div>
+                <div class="item-badge badge-green">From Vendor</div>
+            </div>
+            <div class="transmittal-item border-blue">
+                <div class="item-checkbox"></div>
+                <div class="item-details">
+                    <div class="item-title">TRN-0316-PEG-PO2-0013</div>
+                    <div class="item-subtitle">Contract &bull; MGP1 &bull; HIGH</div>
+                </div>
+                <div class="item-badge badge-blue">To Vendor</div>
+            </div>
+            <div class="transmittal-item border-yellow">
+                <div class="item-checkbox"></div>
+                <div class="item-details">
+                    <div class="item-title">TRN-123-PEG-DE &amp; WA-0014</div>
+                    <div class="item-subtitle">Report &bull; FY 22-23 &bull; MEDIUM</div>
+                </div>
+                <div class="item-badge badge-yellow">To Vendor</div>
+            </div>
+        </div>
+        <div class="card-footer-hint">Click any row to re-open its workspace</div>
+    </section>
+
+    <!-- MIDDLE COLUMN: Activity Feed — live pipeline events & deadlines -->
+    <section class="grid-card notifications-col">
+        <div class="card-header">
+            <div>
+                <h2>Activity Feed</h2>
+                <p class="card-header-sub">Upcoming deadlines &amp; pipeline events</p>
+            </div>
+            <span class="header-dots" title="Mark all as read">•••</span>
+        </div>
+        <div class="notifications-list" id="notificationsList">
+
+            <div class="notification-item bg-yellow">
+                <div class="notif-icon" title="Document type: Org chart">🗂️</div>
+                <div class="notif-details">
+                    <div class="notif-title">Organogram</div>
+                    <div class="notif-meta">Due in 2 Days &bull; Approval pending</div>
+                </div>
+                <div class="notif-percent text-green">+28%</div>
+            </div>
+
+            <div class="notification-item bg-green">
+                <div class="notif-icon" title="Document type: Planning permit">📋</div>
+                <div class="notif-details">
+                    <div class="notif-title">Permit Plan</div>
+                    <div class="notif-meta">Due in 2 Days &bull; Under review</div>
+                </div>
+                <div class="notif-percent text-green">+50%</div>
+            </div>
+
+            <div class="notification-item bg-pink">
+                <div class="notif-icon" title="Document type: Risk report">⚠️</div>
+                <div class="notif-details">
+                    <div class="notif-title">Risk &amp; Opportunity Management Plan</div>
+                    <div class="notif-meta">Due in 5 Days &bull; Needs HitL review</div>
+                </div>
+                <div class="notif-percent text-red">-27%</div>
+            </div>
+
+            <div class="notification-item bg-purple">
+                <div class="notif-icon" title="Document type: Project plan">📌</div>
+                <div class="notif-details">
+                    <div class="notif-title">Project Plan</div>
+                    <div class="notif-meta">Due in 7 Days &bull; Auto-approved</div>
+                </div>
+                <div class="notif-percent text-green">+8%</div>
+            </div>
+
+        </div>
+        <div class="card-footer-hint">Events sourced from document pipeline activity</div>
+    </section>
+
+    <!-- RIGHT COLUMN: Analytics Charts -->
+    <section class="charts-col">
+
+        <!-- Chart 1: Document Lifecycle Line Chart -->
+        <div class="grid-card chart-card">
+            <div class="chart-header">
+                <div class="chart-title-group">
+                    <h3>Document Lifecycle Trend</h3>
+                    <p class="chart-subtitle">Weekly processing volume &bull; Last 7 days</p>
+                </div>
+                <span class="chart-value-large" title="Total reports generated">104</span>
+            </div>
+            <div class="chart-canvas-container">
+                <canvas id="reportsLineChart" aria-label="Line chart showing document lifecycle trend"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 2: Transmittal Approval Bar Chart -->
+        <div class="grid-card chart-card">
+            <div class="chart-header">
+                <div class="chart-title-group">
+                    <h3>Transmittal Approval Rate</h3>
+                    <p class="chart-subtitle">Monthly approvals &bull; Feb – Aug 2026</p>
+                </div>
+                <span class="chart-value-large" title="Total approved this period">153</span>
+            </div>
+            <div class="chart-canvas-container">
+                <canvas id="approvalBarChart" aria-label="Bar chart showing monthly transmittal approval counts"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 3: Category Distribution Doughnut — click segments to filter -->
+        <div class="grid-card chart-card">
+            <div class="chart-header">
+                <div class="chart-title-group">
+                    <h3>Category Distribution</h3>
+                    <p class="chart-subtitle">AI ensemble classification &bull; Click a segment to filter</p>
+                </div>
+                <span class="chart-value-large" id="totalClassifiedBadge" title="Total classified documents">41</span>
+            </div>
+            <div class="chart-canvas-container">
+                <canvas id="distributionPieChart" aria-label="Doughnut chart showing document category distribution"></canvas>
+            </div>
+        </div>
+
+    </section>
+</main>
+
+<!-- ============================================================
+     UPLOAD MODAL — drag-and-drop or browse to classify a document
+     ============================================================ -->
+<div id="uploadModal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-label="Upload document">
+    <div class="modal-card">
+        <div class="modal-header">
+            <div>
+                <h2>Upload &amp; Classify Document</h2>
+                <p class="modal-header-sub">Supports PDF, PPTX, PNG, JPG, JPEG &bull; Max 50 MB</p>
+            </div>
+            <button class="btn-close" id="closeUploadBtn" aria-label="Close upload dialog">&times;</button>
+        </div>
+        <div class="modal-body">
+            <!-- Drop zone -->
+            <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Click or drag a file to upload">
+                <div class="drop-zone-content">
+                    <span class="drop-icon">📁</span>
+                    <h3>Drag &amp; drop your document here</h3>
+                    <p>or click to browse from your device</p>
+                    <span class="file-types">PDF &nbsp;·&nbsp; PPTX &nbsp;·&nbsp; PNG &nbsp;·&nbsp; JPG &nbsp;·&nbsp; JPEG</span>
+                    <input type="file" id="fileInput" accept=".pdf,.pptx,.png,.jpg,.jpeg" style="display: none;">
+                </div>
+            </div>
+            <!-- Selected file preview -->
+            <div class="selected-file-container" id="selectedFileContainer" style="display: none;">
+                <div class="file-icon-badge">📄</div>
+                <div class="file-meta">
+                    <div class="file-name-text" id="selectedFileName">document.pdf</div>
+                    <div class="file-size-text" id="selectedFileSize">0 KB</div>
+                </div>
+                <button class="btn-process" id="startProcessBtn">▶ Run AI Pipeline</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     WORKSPACE PANEL — full-screen immersive document analysis view
+     Left pane  : OCR canvas visualizer with red laser scan + bounding boxes
+     Right pane : Pipeline steps, classification results, HitL form,
+                  quality check, recommendations, exports
+     ============================================================ -->
+<div id="workspacePanel" class="workspace-overlay" style="display: none;" role="main" aria-label="Document workspace">
+    <div class="workspace-container">
+
+        <!-- ── LEFT: Document Visualizer ── -->
+        <div class="workspace-left">
+            <div class="panel-header">
+                <button class="btn-back" id="closeWorkspaceBtn" title="Return to dashboard">← Dashboard</button>
+                <h2>Document Visualizer</h2>
+                <span class="ws-hint-tag">Hover words to inspect</span>
+            </div>
+            <div class="visualizer-body">
+                <div class="canvas-wrapper">
+                    <!-- Red laser + bounding box overlay canvas -->
+                    <canvas id="ocrCanvas" aria-label="OCR word bounding box canvas"></canvas>
+                    <!-- Shown while processing -->
+                    <div class="doc-preview-placeholder" id="docPreviewPlaceholder">
+                        <span class="doc-big-icon">📄</span>
+                        <p>Initiating scan sequence...</p>
+                    </div>
+                </div>
+                <!-- Tooltip shown on word hover -->
+                <div class="ocr-tooltip" id="ocrTooltip" role="tooltip" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- ── RIGHT: Pipeline Steps + Results ── -->
+        <div class="workspace-right">
+            <div class="panel-header">
+                <h2>Multimodal AI Pipeline</h2>
+                <span class="processing-timer" id="processingTimer" title="Total pipeline execution time">0 ms</span>
+            </div>
+
+            <!-- ── STEP TRACKER: 6-stage pipeline progress badges ── -->
+            <div class="pipeline-progress-steps">
+                <div class="step-badge active" id="step-load" title="Loads document and normalizes image quality">
+                    <span class="step-num">1</span>
+                    <span class="step-txt">Load &amp; Preprocess</span>
+                </div>
+                <div class="step-badge" id="step-ocr" title="Tesseract OCR extracts raw text and word coordinates">
+                    <span class="step-num">2</span>
+                    <span class="step-txt">Tesseract OCR</span>
+                </div>
+                <div class="step-badge" id="step-layout" title="LayoutLMv3 encodes 2D spatial layout of text tokens">
+                    <span class="step-num">3</span>
+                    <span class="step-txt">LayoutLMv3</span>
+                </div>
+                <div class="step-badge" id="step-cnn" title="ResNet-50 CNN extracts visual style features (logo, stamps, layout density)">
+                    <span class="step-num">4</span>
+                    <span class="step-txt">ResNet CNN</span>
+                </div>
+                <div class="step-badge" id="step-fusion" title="Concatenates OCR text, CNN visual, and layout spatial features into one vector">
+                    <span class="step-num">5</span>
+                    <span class="step-txt">Feature Fusion</span>
+                </div>
+                <div class="step-badge" id="step-ensemble" title="Random Forest + XGBoost + CatBoost vote on the final class">
+                    <span class="step-num">6</span>
+                    <span class="step-txt">Ensemble Vote</span>
+                </div>
+            </div>
+
+            <!-- ── TERMINAL LOGS: Real-time pipeline output ── -->
+            <div class="terminal-logs" id="terminalLogs" aria-live="polite">
+                <p class="text-dim">[SYSTEM] Document intelligence pipeline ready. Upload a file to begin.</p>
+            </div>
+
+            <!-- ── RESULT CARD: Shown after pipeline completes ── -->
+            <div class="result-summary-card" id="resultSummaryCard" style="display: none;">
+
+                <!-- Predicted class + confidence ring -->
+                <div class="result-top">
+                    <div>
+                        <span class="result-label">Predicted Document Class</span>
+                        <div class="result-class-name" id="predClassName">Invoice</div>
+                    </div>
+                    <div class="confidence-circle-wrapper" title="Ensemble soft-vote confidence">
+                        <svg class="confidence-ring" width="80" height="80">
+                            <circle class="ring-bg"   cx="40" cy="40" r="34"></circle>
+                            <circle class="ring-fill" cx="40" cy="40" r="34" id="ringFill"></circle>
+                        </svg>
+                        <span class="ring-text" id="ringText">94%</span>
+                    </div>
+                </div>
+
+                <!-- HitL status banner -->
+                <div class="hitl-banner" id="hitlBanner">
+                    <span class="banner-icon">⚠️</span>
+                    <span class="banner-text" id="hitlBannerText">Human-in-the-Loop Verification Required (Confidence &lt; 90%)</span>
+                </div>
+
+                <!-- Model scores breakdown bars: RF / XGB / CatBoost -->
+                <div class="model-probabilities">
+                    <h4>Model Predictions Breakdown <span class="h4-sub">(Soft Voting Ensemble)</span></h4>
+                    <div class="model-score-row">
+                        <span class="model-name" title="CatBoost gradient boosting">CatBoost</span>
+                        <div class="model-bar-wrap"><div class="model-bar-fill fill-cat" id="barCat" style="width:95%;"></div></div>
+                        <span class="model-percent" id="scoreCat">95%</span>
+                    </div>
+                    <div class="model-score-row">
+                        <span class="model-name" title="Random Forest classifier">Random Forest</span>
+                        <div class="model-bar-wrap"><div class="model-bar-fill fill-rf" id="barRf" style="width:92%;"></div></div>
+                        <span class="model-percent" id="scoreRf">92%</span>
+                    </div>
+                    <div class="model-score-row">
+                        <span class="model-name" title="XGBoost gradient boosting">XGBoost</span>
+                        <div class="model-bar-wrap"><div class="model-bar-fill fill-xgb" id="barXgb" style="width:91%;"></div></div>
+                        <span class="model-percent" id="scoreXgb">91%</span>
+                    </div>
+                </div>
+
+                <!-- HitL Verification Form: correct category + metadata fields -->
+                <div class="hitl-form">
+                    <h4>Verify &amp; Correct Document Metadata <span class="h4-sub">(Human-in-the-Loop)</span></h4>
+                    <div class="form-row">
+                        <label for="fieldCategory">Document Category</label>
+                        <select id="fieldCategory">
+                            <option value="Invoice">Invoice</option>
+                            <option value="Contract">Contract</option>
+                            <option value="Medical Record">Medical Record</option>
+                            <option value="Form">Form</option>
+                            <option value="Report">Report</option>
+                            <option value="Letter">Letter</option>
+                            <option value="Receipt">Receipt</option>
+                            <option value="Claim">Claim</option>
+                        </select>
+                    </div>
+                    <div id="dynamicFieldsContainer">
+                        <!-- Extracted key fields injected here by JS -->
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn-submit-hitl" id="submitHitlBtn">✔ Verify &amp; Approve Document</button>
+                    </div>
+                </div>
+
+                <!-- OCR Quality Check + Spell Suggestions -->
+                <div class="quality-card-tab">
+                    <h4>OCR Quality Check <span class="h4-sub">(Noise analysis + corrections)</span></h4>
+                    <div class="quality-metrics">
+                        <div class="q-metric-item">
+                            <span class="q-metric-label">Quality Score</span>
+                            <span class="q-metric-val" id="qualityScoreVal">94/100</span>
+                        </div>
+                        <div class="q-metric-item">
+                            <span class="q-metric-label">Quality Level</span>
+                            <span class="q-metric-val" id="qualityStatusVal">Excellent</span>
+                        </div>
+                        <div class="q-metric-item">
+                            <span class="q-metric-label">Noise Chars</span>
+                            <span class="q-metric-val" id="qualityNoiseVal">—</span>
+                        </div>
+                        <div class="q-metric-item">
+                            <span class="q-metric-label">Token Count</span>
+                            <span class="q-metric-val" id="qualityTokenVal">—</span>
+                        </div>
+                    </div>
+                    <div class="spell-corrections">
+                        <h5>OCR Spelling Correction Suggestions</h5>
+                        <ul id="ocrSuggestionsList">
+                            <li>No suggestions</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Recommendations & Next Actions -->
+                <div class="recommendations-card-tab">
+                    <h4>Recommendations &amp; Next Actions <span class="h4-sub">(AI-generated workflow guidance)</span></h4>
+                    <div class="recommendations-container">
+                        <div class="rec-confidence-row">
+                            <span>Verification Status:</span>
+                            <span class="rec-badge MEDIUM" id="recConfidenceBadge">MEDIUM CONFIDENCE</span>
+                        </div>
+                        <ul class="rec-list" id="recList">
+                            <li>Pipeline complete. Recommendations will appear here.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Download / Export panel -->
+                <div class="export-actions">
+                    <h4>Download Classification Reports <span class="h4-sub">(Choose your format)</span></h4>
+                    <div class="export-buttons">
+                        <button class="btn-download dl-pdf"  id="dlPdfBtn"  title="Download full PDF classification report">📄 PDF Report</button>
+                        <button class="btn-download dl-docx" id="dlDocxBtn" title="Download editable Word report">📝 Word Report</button>
+                        <button class="btn-download dl-json" id="dlJsonBtn" title="Download raw JSON data for integration">📋 JSON Data</button>
+                    </div>
+                </div>
+
+            </div><!-- /result-summary-card -->
+        </div><!-- /workspace-right -->
+    </div><!-- /workspace-container -->
+</div><!-- /workspacePanel -->
+
+<!-- ============================================================
+     FLOATING AI CHAT WIDGET
+     Dashboard mode: general Q&A about the system
+     Workspace mode: contextual Q&A about the open document
+     ============================================================ -->
+<div id="chatWidget" class="chat-widget" aria-label="AI Document Assistant">
+    <button id="chatWidgetToggle" class="chat-toggle-btn" title="Ask zelite AI Assistant" aria-expanded="false">
+        <span class="chat-toggle-icon">💬</span>
+    </button>
+
+    <div id="chatPanel" class="chat-panel" style="display: none;" role="dialog" aria-modal="true" aria-label="zelite AI chat">
+        <div class="chat-header">
+            <div class="chat-header-title">
+                <span class="chat-header-icon">🤖</span>
+                <div>
+                    <h3>zelite AI Assistant</h3>
+                    <p id="chatHeaderSubtitle">Dashboard Mode — ask me anything</p>
+                </div>
+            </div>
+            <button id="chatPanelClose" class="chat-panel-close-btn" aria-label="Close chat">&times;</button>
+        </div>
+
+        <!-- Chat message history -->
+        <div id="chatMessages" class="chat-messages" role="log" aria-live="polite">
+            <div class="chat-message bot">
+                👋 Hi! I'm <strong>zelite AI</strong>. I can answer questions about your dashboard stats,
+                or — once you open a document in the workspace — tell you about its classification,
+                OCR quality, extracted fields, and recommended next steps.
+                <br><br>Try asking: <em>"what documents need review?"</em> or <em>"help"</em>.
+            </div>
+        </div>
+
+        <!-- Suggested quick prompts -->
+        <div class="chat-quick-prompts" id="chatQuickPrompts">
+            <button class="quick-prompt-btn" data-prompt="help">❓ Help</button>
+            <button class="quick-prompt-btn" data-prompt="what documents need review">📋 Needs Review</button>
+            <button class="quick-prompt-btn" data-prompt="show summary">📄 Summary</button>
+            <button class="quick-prompt-btn" data-prompt="show recommendations">⚡ Actions</button>
+        </div>
+
+        <!-- Message input -->
+        <form id="chatForm" class="chat-form" autocomplete="off">
+            <input type="text" id="chatInput" placeholder="Type a question…" aria-label="Chat input" required>
+            <button type="submit" class="chat-submit-btn" title="Send message">➤</button>
+        </form>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
